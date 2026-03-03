@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Kip Android — Architecture Blueprint & Demo</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --bg: #f5f0eb;
+  --surface: #faf7f4;
+  --card: #ffffff;
+  --border: #e8e0d5;
+  --text: #1a1714;
+  --muted: #8a7f75;
+  --accent: #2d5a3d;
+  --accent2: #c17f3b;
+  --soft: #e8f0eb;
+  --pill: #ede8e1;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { background:var(--bg); color:var(--text); font-family:'Outfit',sans-serif; font-weight:400; min-height:100vh; }
+.header { background:var(--surface); border-bottom:1px solid var(--border); padding:0 40px; display:flex; align-items:center; justify-content:space-between; height:64px; position:sticky; top:0; z-index:100; }
+.brand { display:flex; align-items:center; gap:12px; }
+.brand-icon { width:36px; height:36px; background:var(--accent); border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:18px; }
+.brand-name { font-family:'Playfair Display',serif; font-weight:700; font-size:20px; }
+.brand-sub { font-size:11px; color:var(--muted); }
+.header-right { display:flex; gap:8px; flex-wrap:wrap; }
+.tab-btn { padding:6px 14px; border-radius:20px; border:1px solid var(--border); background:transparent; font-family:'Outfit',sans-serif; font-size:12px; font-weight:500; color:var(--muted); cursor:pointer; transition:all .2s; }
+.tab-btn.active,.tab-btn:hover { background:var(--accent); color:#fff; border-color:var(--accent); }
+.hero { padding:50px 40px 36px; max-width:1100px; margin:0 auto; }
+.hero-kicker { display:inline-flex; align-items:center; gap:6px; background:var(--soft); border:1px solid rgba(45,90,61,.2); border-radius:20px; padding:5px 14px; font-size:11px; color:var(--accent); font-weight:600; letter-spacing:.8px; text-transform:uppercase; margin-bottom:18px; }
+.hero-title { font-family:'Playfair Display',serif; font-size:40px; font-weight:700; line-height:1.15; letter-spacing:-1px; margin-bottom:14px; max-width:680px; }
+.hero-title em { color:var(--accent); font-style:normal; }
+.hero-body { font-size:14px; color:var(--muted); line-height:1.7; max-width:560px; margin-bottom:28px; }
+.hero-stats { display:flex; gap:32px; padding:18px 0; border-top:1px solid var(--border); border-bottom:1px solid var(--border); margin-bottom:36px; }
+.h-stat-val { font-family:'Playfair Display',serif; font-size:26px; font-weight:700; color:var(--accent); line-height:1; margin-bottom:3px; }
+.h-stat-label { font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:.8px; }
+.tab-section { display:none; }
+.tab-section.active { display:block; }
+.section-wrap { max-width:1100px; margin:0 auto; padding:0 40px 60px; }
+.section-label { font-size:11px; text-transform:uppercase; letter-spacing:1.5px; color:var(--muted); font-weight:600; margin-bottom:5px; }
+.section-heading { font-family:'Playfair Display',serif; font-size:24px; font-weight:700; margin-bottom:22px; }
+@keyframes fadeUp { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:translateY(0)} }
+.layer-diagram { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:26px; margin-bottom:20px; }
+.layer-title { font-family:'Playfair Display',serif; font-size:17px; font-weight:600; margin-bottom:18px; }
+.layers { display:flex; flex-direction:column; gap:8px; }
+.layer { border-radius:10px; padding:13px 16px; display:flex; align-items:center; justify-content:space-between; }
+.layer-l { display:flex; align-items:center; gap:10px; }
+.layer-icon { font-size:16px; }
+.layer-name { font-weight:600; font-size:13px; }
+.layer-desc { font-size:10px; opacity:.7; margin-top:1px; }
+.layer-tags { display:flex; gap:5px; }
+.l-tag { font-size:9px; font-weight:600; padding:2px 7px; border-radius:4px; background:rgba(255,255,255,.5); }
+.layer-ui { background:#e8f5ec; color:#1b4332; }
+.layer-vm { background:#e8f0fe; color:#1a3a7c; }
+.layer-domain { background:#fef3e2; color:#7c4300; }
+.layer-data { background:#fce8e6; color:#7c1b1b; }
+.layer-platform { background:#f0ebfe; color:#3d1a7c; }
+.arch-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:20px; }
+.arch-card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:22px; animation:fadeUp .4s ease backwards; }
+.arch-card-icon { width:38px; height:38px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:17px; margin-bottom:12px; }
+.green-bg{background:var(--soft)} .amber-bg{background:#fef3e2} .blue-bg{background:#e8f0fe} .pink-bg{background:#fce8e6}
+.arch-card-title { font-family:'Playfair Display',serif; font-size:15px; font-weight:600; margin-bottom:7px; }
+.arch-card-body { font-size:12px; color:var(--muted); line-height:1.7; margin-bottom:12px; }
+.tech-tags { display:flex; flex-wrap:wrap; gap:5px; }
+.tech-tag { background:var(--pill); border-radius:5px; padding:3px 9px; font-size:10px; font-weight:600; color:var(--text); }
+.tech-tag.highlight { background:var(--soft); color:var(--accent); }
+.full-width-card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:26px; margin-bottom:18px; }
+.feature-table { background:var(--card); border:1px solid var(--border); border-radius:14px; overflow:hidden; margin-bottom:18px; }
+.ft-header { display:grid; grid-template-columns:2fr 2fr 1fr 1fr; padding:12px 18px; background:var(--pill); font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:1px; color:var(--muted); }
+.ft-row { display:grid; grid-template-columns:2fr 2fr 1fr 1fr; padding:12px 18px; border-top:1px solid var(--border); align-items:center; transition:background .15s; }
+.ft-row:hover { background:var(--bg); }
+.feature-name { font-size:13px; font-weight:500; }
+.android-impl { font-size:11px; color:var(--muted); }
+.status-badge { display:inline-block; padding:3px 9px; border-radius:12px; font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.5px; }
+.s-core{background:var(--soft);color:var(--accent)} .s-enhanced{background:#e8f0fe;color:#1a3a7c} .s-native{background:#fef3e2;color:#7c4300}
+.priority-dot { width:7px; height:7px; border-radius:50%; display:inline-block; margin-right:3px; }
+.p-high{background:var(--accent)} .p-med{background:var(--accent2)} .p-low{background:var(--muted)}
+.screens-section { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:24px; }
+.phone-wrap { display:flex; flex-direction:column; align-items:center; gap:10px; animation:fadeUp .4s ease backwards; }
+.phone-label { font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:1px; color:var(--muted); }
+.phone { width:100%; aspect-ratio:9/19; background:#1a1714; border-radius:28px; border:4px solid #333; overflow:hidden; position:relative; box-shadow:0 16px 50px rgba(0,0,0,.25); cursor:pointer; transition:transform .2s; }
+.phone:hover { transform:scale(1.02); }
+.phone-notch { width:70px; height:20px; background:#1a1714; border-radius:0 0 14px 14px; position:absolute; top:0; left:50%; transform:translateX(-50%); z-index:10; }
+.phone-screen { width:100%; height:100%; display:flex; flex-direction:column; }
+.screen-onboard { background:linear-gradient(160deg,#1b3a2a 0%,#2d5a3d 50%,#1a2e20 100%); padding:38px 14px 16px; flex:1; display:flex; flex-direction:column; align-items:center; }
+.onboard-moon { font-size:36px; margin-bottom:14px; }
+.onboard-title { font-family:'Playfair Display',serif; color:#e8f5ec; font-size:16px; font-weight:700; text-align:center; margin-bottom:7px; }
+.onboard-sub { color:rgba(232,245,236,.6); font-size:8px; text-align:center; line-height:1.5; margin-bottom:16px; }
+.onboard-perm { display:flex; align-items:center; gap:7px; background:rgba(255,255,255,.08); border-radius:9px; padding:9px 10px; width:100%; margin-bottom:7px; }
+.perm-text { color:rgba(255,255,255,.85); font-size:8px; flex:1; }
+.perm-toggle { width:22px; height:12px; background:#4ade80; border-radius:6px; flex-shrink:0; }
+.onboard-dots { display:flex; gap:5px; margin-top:10px; margin-bottom:12px; }
+.dot { width:6px; height:6px; border-radius:50%; background:rgba(255,255,255,.3); }
+.dot.active { background:#fff; width:16px; border-radius:3px; }
+.onboard-btn { background:#fff; color:var(--accent); border:none; border-radius:18px; padding:8px 20px; font-size:9px; font-weight:700; width:100%; margin-top:auto; font-family:'Outfit',sans-serif; }
+.screen-home { background:#faf7f4; padding:34px 12px 12px; flex:1; display:flex; flex-direction:column; }
+.home-greeting { font-family:'Playfair Display',serif; font-size:14px; font-weight:700; margin-bottom:2px; }
+.home-date { font-size:8px; color:var(--muted); margin-bottom:12px; }
+.habit-ring-row { display:flex; gap:6px; margin-bottom:10px; }
+.habit-ring { flex:1; background:var(--card); border:1px solid var(--border); border-radius:9px; padding:7px; text-align:center; }
+.ring-circle { width:28px; height:28px; border-radius:50%; border:2.5px solid; margin:0 auto 3px; display:flex; align-items:center; justify-content:center; font-size:9px; }
+.ring-green{border-color:var(--accent);color:var(--accent)} .ring-amber{border-color:var(--accent2);color:var(--accent2)} .ring-muted{border-color:var(--border);color:var(--muted)}
+.ring-label { font-size:6px; color:var(--muted); }
+.home-card { background:var(--accent); border-radius:10px; padding:10px; margin-bottom:7px; color:#e8f5ec; }
+.home-card-label { font-size:7px; opacity:.7; margin-bottom:3px; }
+.home-card-val { font-family:'Playfair Display',serif; font-size:18px; font-weight:700; }
+.home-card-sub { font-size:7px; opacity:.7; margin-top:2px; }
+.home-list-item { display:flex; align-items:center; gap:7px; padding:7px 0; border-bottom:1px solid var(--border); }
+.hli-icon { font-size:12px; }
+.hli-text { font-size:8px; flex:1; }
+.hli-check { width:12px; height:12px; border-radius:3px; background:var(--soft); border:1.5px solid var(--accent); display:flex; align-items:center; justify-content:center; font-size:8px; color:var(--accent); }
+.hli-check.done { background:var(--accent); color:#fff; }
+.screen-stats { background:#1a1714; padding:34px 12px 12px; flex:1; display:flex; flex-direction:column; }
+.stats-title { font-family:'Playfair Display',serif; color:#e8f5ec; font-size:13px; font-weight:700; margin-bottom:10px; }
+.chart-area { background:rgba(255,255,255,.05); border-radius:9px; padding:10px; margin-bottom:9px; height:65px; display:flex; align-items:flex-end; gap:4px; }
+.bar { flex:1; border-radius:3px 3px 0 0; background:var(--accent); }
+.streak-row { display:flex; gap:5px; margin-bottom:9px; }
+.streak-item { flex:1; background:rgba(255,255,255,.06); border-radius:7px; padding:7px 5px; text-align:center; }
+.streak-val { font-family:'Playfair Display',serif; color:#e8f5ec; font-size:14px; font-weight:700; }
+.streak-lbl { font-size:6px; color:rgba(232,245,236,.5); }
+.screen-settings { background:#f5f0eb; padding:34px 12px 12px; flex:1; display:flex; flex-direction:column; }
+.settings-title { font-family:'Playfair Display',serif; font-size:13px; font-weight:700; margin-bottom:10px; }
+.settings-row { display:flex; align-items:center; justify-content:space-between; padding:8px 0; border-bottom:1px solid var(--border); }
+.sr-left { display:flex; align-items:center; gap:7px; }
+.sr-icon { font-size:12px; }
+.sr-label { font-size:8px; font-weight:500; }
+.mini-toggle { width:20px; height:11px; border-radius:6px; background:var(--accent); }
+.mini-toggle.off { background:var(--border); }
+.mini-chevron { color:var(--muted); font-size:9px; }
+.bottom-nav { background:var(--card); border-top:1px solid var(--border); display:flex; padding:7px 0 3px; }
+.nav-item { flex:1; display:flex; flex-direction:column; align-items:center; gap:2px; }
+.nav-icon { font-size:13px; }
+.nav-label { font-size:6px; color:var(--muted); }
+.nav-active-dot { width:4px; height:4px; background:var(--accent); border-radius:50%; }
+.timeline { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:26px; margin-bottom:18px; }
+.tl-items { display:flex; flex-direction:column; gap:0; }
+.tl-item { display:grid; grid-template-columns:100px 30px 1fr; gap:0 14px; padding-bottom:24px; }
+.tl-item:last-child { padding-bottom:0; }
+.tl-week { font-size:11px; color:var(--muted); text-align:right; padding-top:3px; font-weight:500; }
+.tl-node-col { display:flex; flex-direction:column; align-items:center; }
+.tl-node { width:30px; height:30px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:13px; flex-shrink:0; }
+.tl-line { width:2px; flex:1; min-height:18px; margin-top:3px; }
+.node-green{background:var(--soft)} .line-green{background:linear-gradient(var(--soft),transparent)}
+.node-blue{background:#e8f0fe} .line-blue{background:linear-gradient(#e8f0fe,transparent)}
+.node-amber{background:#fef3e2} .line-amber{background:linear-gradient(#fef3e2,transparent)}
+.node-red{background:#fce8e6}
+.tl-content { padding-top:3px; }
+.tl-phase { font-size:10px; text-transform:uppercase; letter-spacing:1px; font-weight:700; margin-bottom:3px; }
+.green-txt{color:var(--accent)} .blue-txt{color:#1a73e8} .amber-txt{color:var(--accent2)} .red-txt{color:#c0392b}
+.tl-head { font-size:13px; font-weight:600; margin-bottom:6px; }
+.tl-chips { display:flex; flex-wrap:wrap; gap:5px; }
+.tl-chip { background:var(--pill); border-radius:5px; padding:3px 8px; font-size:10px; color:var(--muted); }
+.checklist { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:18px; }
+.check-card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:18px; }
+.check-card-title { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.8px; color:var(--muted); margin-bottom:11px; }
+.check-item { display:flex; align-items:flex-start; gap:7px; margin-bottom:7px; }
+.check-box { width:15px; height:15px; border-radius:3px; background:var(--soft); border:1.5px solid var(--accent); flex-shrink:0; margin-top:1px; display:flex; align-items:center; justify-content:center; font-size:8px; color:var(--accent); }
+.check-text { font-size:11px; color:var(--text); line-height:1.4; }
+.proposal-box { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:30px; position:relative; margin-bottom:18px; }
+.proposal-box::before { content:'"'; position:absolute; top:14px; left:22px; font-family:'Playfair Display',serif; font-size:70px; color:var(--soft); line-height:1; }
+.proposal-text { font-size:13px; line-height:1.8; color:var(--text); padding-left:18px; }
+.proposal-text p { margin-bottom:14px; }
+.proposal-text strong { color:var(--accent); font-weight:600; }
+.footer { text-align:center; padding:36px 40px; color:var(--muted); font-size:11px; border-top:1px solid var(--border); margin-top:32px; }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="brand">
+    <div class="brand-icon">🌙</div>
+    <div>
+      <div class="brand-name">Kip Android</div>
+      <div class="brand-sub">Architecture Blueprint & Proposal Demo</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <button class="tab-btn active" onclick="showTab('architecture',this)">Architecture</button>
+    <button class="tab-btn" onclick="showTab('screens',this)">Screen Flows</button>
+    <button class="tab-btn" onclick="showTab('timeline',this)">Timeline</button>
+    <button class="tab-btn" onclick="showTab('checklist',this)">Readiness</button>
+    <button class="tab-btn" onclick="showTab('proposal',this)">Proposal</button>
+  </div>
+</header>
+
+<div class="hero">
+  <div class="hero-kicker">🤖 Kotlin · MVVM · Jetpack Compose</div>
+  <h1 class="hero-title">Kip for Android — <em>Experience parity,</em> not just a port.</h1>
+  <p class="hero-body">This document maps Kip's iOS product behaviour into a properly architected native Android build. Every decision is made with long-term scalability in mind, not short-term delivery speed.</p>
+  <div class="hero-stats">
+    <div class="h-stat"><div class="h-stat-val">8–10</div><div class="h-stat-label">Weeks to launch</div></div>
+    <div class="h-stat"><div class="h-stat-val">Kotlin</div><div class="h-stat-label">100% native</div></div>
+    <div class="h-stat"><div class="h-stat-val">MVVM</div><div class="h-stat-label">Architecture</div></div>
+    <div class="h-stat"><div class="h-stat-val">25–30h</div><div class="h-stat-label">Per week</div></div>
+  </div>
+</div>
+
+<!-- ARCHITECTURE TAB -->
+<div id="tab-architecture" class="tab-section active">
+  <div class="section-wrap">
+
+    <div class="layer-diagram">
+      <div class="layer-title">Android Architecture — Clean Layers</div>
+      <div class="layers">
+        <div class="layer layer-ui">
+          <div class="layer-l"><div class="layer-icon">🎨</div><div><div class="layer-name">UI Layer</div><div class="layer-desc">Jetpack Compose · Material 3 · Navigation Component</div></div></div>
+          <div class="layer-tags"><div class="l-tag">Composables</div><div class="l-tag">ViewModels</div><div class="l-tag">StateFlow</div></div>
+        </div>
+        <div class="layer layer-vm">
+          <div class="layer-l"><div class="layer-icon">⚙️</div><div><div class="layer-name">ViewModel Layer</div><div class="layer-desc">Lifecycle-aware state · UI event handling · UiState sealed classes</div></div></div>
+          <div class="layer-tags"><div class="l-tag">Hilt DI</div><div class="l-tag">Coroutines</div><div class="l-tag">Flow</div></div>
+        </div>
+        <div class="layer layer-domain">
+          <div class="layer-l"><div class="layer-icon">🧠</div><div><div class="layer-name">Domain / Use Cases</div><div class="layer-desc">Business logic isolation · Platform-independent · Testable</div></div></div>
+          <div class="layer-tags"><div class="l-tag">UseCases</div><div class="l-tag">Mappers</div><div class="l-tag">Models</div></div>
+        </div>
+        <div class="layer layer-data">
+          <div class="layer-l"><div class="layer-icon">🗄️</div><div><div class="layer-name">Data Layer</div><div class="layer-desc">Repositories · Room DB · Retrofit + OkHttp · DataStore</div></div></div>
+          <div class="layer-tags"><div class="l-tag">Repository</div><div class="l-tag">Room</div><div class="l-tag">Retrofit</div></div>
+        </div>
+        <div class="layer layer-platform">
+          <div class="layer-l"><div class="layer-icon">📱</div><div><div class="layer-name">Platform Services</div><div class="layer-desc">FCM Push · UsageStats API · WorkManager · Biometrics</div></div></div>
+          <div class="layer-tags"><div class="l-tag">FCM</div><div class="l-tag">WorkManager</div><div class="l-tag">UsageStats</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="arch-grid">
+      <div class="arch-card">
+        <div class="arch-card-icon green-bg">🔐</div>
+        <div class="arch-card-title">Authentication</div>
+        <div class="arch-card-body">Token-based auth stored in EncryptedSharedPreferences via Android Keystore. Biometric prompt integration for re-auth flows. Session refresh handled transparently via OkHttp Authenticator interceptor.</div>
+        <div class="tech-tags"><span class="tech-tag highlight">JWT + Keystore</span><span class="tech-tag">BiometricPrompt</span><span class="tech-tag">OkHttp Interceptor</span></div>
+      </div>
+      <div class="arch-card">
+        <div class="arch-card-icon amber-bg">🔔</div>
+        <div class="arch-card-title">Push Notifications</div>
+        <div class="arch-card-body">Firebase Cloud Messaging with foreground, background, and terminated state handlers. Custom notification channels per category. Deep-link routing on tap using Navigation Component.</div>
+        <div class="tech-tags"><span class="tech-tag highlight">FCM</span><span class="tech-tag">NotificationChannel</span><span class="tech-tag">Deep Links</span><span class="tech-tag">WorkManager</span></div>
+      </div>
+      <div class="arch-card">
+        <div class="arch-card-icon blue-bg">📊</div>
+        <div class="arch-card-title">Screen / Usage Tracking</div>
+        <div class="arch-card-body">UsageStatsManager with PACKAGE_USAGE_STATS permission. AccessibilityService for real-time monitoring. Foreground service with battery optimisation and Doze mode handling.</div>
+        <div class="tech-tags"><span class="tech-tag highlight">UsageStatsManager</span><span class="tech-tag">AccessibilityService</span><span class="tech-tag">ForegroundService</span></div>
+      </div>
+      <div class="arch-card">
+        <div class="arch-card-icon pink-bg">🧪</div>
+        <div class="arch-card-title">Testing Strategy</div>
+        <div class="arch-card-body">Unit tests on UseCases and ViewModels with JUnit + Turbine for Flow testing. UI tests with Espresso + Compose Testing APIs. Repository tests with MockK and Hilt test rules.</div>
+        <div class="tech-tags"><span class="tech-tag highlight">JUnit 5</span><span class="tech-tag">MockK</span><span class="tech-tag">Turbine</span><span class="tech-tag">Espresso</span></div>
+      </div>
+    </div>
+
+    <div class="full-width-card">
+      <div class="section-label" style="margin-bottom:5px">iOS → Android</div>
+      <div style="font-family:'Playfair Display',serif;font-size:18px;font-weight:700;margin-bottom:14px">Feature Translation Map</div>
+      <div class="feature-table">
+        <div class="ft-header"><div>iOS Feature</div><div>Android Implementation</div><div>Type</div><div>Priority</div></div>
+        <div class="ft-row"><div class="feature-name">ScreenTime API</div><div class="android-impl">UsageStatsManager + AccessibilityService</div><div><span class="status-badge s-native">Native</span></div><div><span class="priority-dot p-high"></span>High</div></div>
+        <div class="ft-row"><div class="feature-name">Swift async/await</div><div class="android-impl">Kotlin Coroutines + Flow</div><div><span class="status-badge s-core">Core</span></div><div><span class="priority-dot p-high"></span>High</div></div>
+        <div class="ft-row"><div class="feature-name">SwiftUI layouts</div><div class="android-impl">Jetpack Compose + Material 3</div><div><span class="status-badge s-core">Core</span></div><div><span class="priority-dot p-high"></span>High</div></div>
+        <div class="ft-row"><div class="feature-name">APNs Push</div><div class="android-impl">Firebase Cloud Messaging (FCM)</div><div><span class="status-badge s-core">Core</span></div><div><span class="priority-dot p-high"></span>High</div></div>
+        <div class="ft-row"><div class="feature-name">Keychain storage</div><div class="android-impl">EncryptedSharedPrefs + Keystore</div><div><span class="status-badge s-native">Native</span></div><div><span class="priority-dot p-high"></span>High</div></div>
+        <div class="ft-row"><div class="feature-name">iOS back gesture</div><div class="android-impl">Predictive Back (API 33+) + gesture nav</div><div><span class="status-badge s-enhanced">Enhanced</span></div><div><span class="priority-dot p-med"></span>Med</div></div>
+        <div class="ft-row"><div class="feature-name">Background refresh</div><div class="android-impl">WorkManager + ForegroundService</div><div><span class="status-badge s-native">Native</span></div><div><span class="priority-dot p-med"></span>Med</div></div>
+        <div class="ft-row"><div class="feature-name">Haptic feedback</div><div class="android-impl">VibrationEffect + HapticFeedbackConstants</div><div><span class="status-badge s-enhanced">Enhanced</span></div><div><span class="priority-dot p-low"></span>Low</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SCREENS TAB -->
+<div id="tab-screens" class="tab-section">
+  <div class="section-wrap">
+    <div class="section-label">UI Flows</div>
+    <div class="section-heading">Android Screen Architecture</div>
+    <div class="screens-section">
+
+      <div class="phone-wrap">
+        <div class="phone">
+          <div class="phone-notch"></div>
+          <div class="phone-screen screen-onboard">
+            <div class="onboard-moon">🌙</div>
+            <div class="onboard-title">Better sleep starts tonight.</div>
+            <div class="onboard-sub">Kip helps you understand and improve your habits for real, lasting rest.</div>
+            <div class="onboard-perm"><span style="font-size:12px">📊</span><div class="perm-text">Usage access to track screen time habits</div><div class="perm-toggle"></div></div>
+            <div class="onboard-perm"><span style="font-size:12px">🔔</span><div class="perm-text">Notifications for bedtime reminders</div><div class="perm-toggle"></div></div>
+            <div class="onboard-dots"><div class="dot"></div><div class="dot active"></div><div class="dot"></div></div>
+            <button class="onboard-btn">Continue →</button>
+          </div>
+        </div>
+        <div class="phone-label">Onboarding</div>
+      </div>
+
+      <div class="phone-wrap">
+        <div class="phone">
+          <div class="phone-notch"></div>
+          <div class="phone-screen screen-home">
+            <div class="home-greeting">Good evening, Shaun 🌙</div>
+            <div class="home-date">Wednesday, 4 March</div>
+            <div class="habit-ring-row">
+              <div class="habit-ring"><div class="ring-circle ring-green">✓</div><div class="ring-label">Screen</div></div>
+              <div class="habit-ring"><div class="ring-circle ring-amber">7h</div><div class="ring-label">Sleep</div></div>
+              <div class="habit-ring"><div class="ring-circle ring-muted">—</div><div class="ring-label">Wind</div></div>
+            </div>
+            <div class="home-card">
+              <div class="home-card-label">Tonight's bedtime goal</div>
+              <div class="home-card-val">10:30 PM</div>
+              <div class="home-card-sub">22 min earlier than last week ↑</div>
+            </div>
+            <div class="home-list-item"><div class="hli-icon">📵</div><div class="hli-text">No phone after 10pm</div><div class="hli-check done">✓</div></div>
+            <div class="home-list-item"><div class="hli-icon">🌡️</div><div class="hli-text">Cool room (18°C)</div><div class="hli-check"></div></div>
+            <div class="home-list-item"><div class="hli-icon">📖</div><div class="hli-text">10 min wind-down read</div><div class="hli-check"></div></div>
+            <div class="bottom-nav" style="margin-top:auto">
+              <div class="nav-item"><div class="nav-icon">🏠</div><div class="nav-active-dot"></div></div>
+              <div class="nav-item"><div class="nav-icon">📊</div><div class="nav-label">Stats</div></div>
+              <div class="nav-item"><div class="nav-icon">🎯</div><div class="nav-label">Goals</div></div>
+              <div class="nav-item"><div class="nav-icon">⚙️</div><div class="nav-label">Settings</div></div>
+            </div>
+          </div>
+        </div>
+        <div class="phone-label">Home</div>
+      </div>
+
+      <div class="phone-wrap">
+        <div class="phone">
+          <div class="phone-notch"></div>
+          <div class="phone-screen screen-stats">
+            <div class="stats-title">Your week</div>
+            <div class="chart-area">
+              <div class="bar" style="height:40%"></div><div class="bar" style="height:65%"></div>
+              <div class="bar" style="height:50%"></div><div class="bar" style="height:80%"></div>
+              <div class="bar" style="height:60%"></div><div class="bar" style="height:90%"></div>
+              <div class="bar" style="height:70%;background:var(--accent2)"></div>
+            </div>
+            <div class="streak-row">
+              <div class="streak-item"><div class="streak-val">14</div><div class="streak-lbl">Day streak</div></div>
+              <div class="streak-item"><div class="streak-val">7h2</div><div class="streak-lbl">Avg sleep</div></div>
+              <div class="streak-item"><div class="streak-val">82%</div><div class="streak-lbl">Goal rate</div></div>
+            </div>
+            <div style="background:rgba(255,255,255,.06);border-radius:9px;padding:9px 10px;">
+              <div style="color:rgba(232,245,236,.5);font-size:7px;margin-bottom:4px">SCREEN TIME THIS WEEK</div>
+              <div style="display:flex;gap:4px;align-items:flex-end;height:28px">
+                <div style="flex:1;background:#2d5a3d;border-radius:2px;height:60%"></div>
+                <div style="flex:1;background:#2d5a3d;border-radius:2px;height:90%"></div>
+                <div style="flex:1;background:#c17f3b;border-radius:2px;height:50%"></div>
+                <div style="flex:1;background:#2d5a3d;border-radius:2px;height:70%"></div>
+                <div style="flex:1;background:#2d5a3d;border-radius:2px;height:40%"></div>
+                <div style="flex:1;background:#2d5a3d;border-radius:2px;height:55%"></div>
+                <div style="flex:1;background:#2d5a3d;border-radius:2px;height:35%"></div>
+              </div>
+            </div>
+            <div class="bottom-nav" style="margin-top:auto;background:rgba(255,255,255,.05);border-top:1px solid rgba(255,255,255,.08)">
+              <div class="nav-item"><div class="nav-icon">🏠</div><div class="nav-label" style="color:rgba(255,255,255,.4)">Home</div></div>
+              <div class="nav-item"><div class="nav-icon">📊</div><div class="nav-active-dot"></div></div>
+              <div class="nav-item"><div class="nav-icon">🎯</div><div class="nav-label" style="color:rgba(255,255,255,.4)">Goals</div></div>
+              <div class="nav-item"><div class="nav-icon">⚙️</div><div class="nav-label" style="color:rgba(255,255,255,.4)">Settings</div></div>
+            </div>
+          </div>
+        </div>
+        <div class="phone-label">Stats</div>
+      </div>
+
+      <div class="phone-wrap">
+        <div class="phone">
+          <div class="phone-notch"></div>
+          <div class="phone-screen screen-settings">
+            <div class="settings-title">Settings</div>
+            <div class="settings-row"><div class="sr-left"><div class="sr-icon">🌙</div><div class="sr-label">Bedtime reminder</div></div><div class="mini-toggle"></div></div>
+            <div class="settings-row"><div class="sr-left"><div class="sr-icon">📵</div><div class="sr-label">App blocking rules</div></div><div class="mini-chevron">›</div></div>
+            <div class="settings-row"><div class="sr-left"><div class="sr-icon">🔔</div><div class="sr-label">Wind-down alerts</div></div><div class="mini-toggle"></div></div>
+            <div class="settings-row"><div class="sr-left"><div class="sr-icon">📊</div><div class="sr-label">Usage access</div></div><div style="font-size:7px;color:var(--accent);font-weight:700">Granted ✓</div></div>
+            <div class="settings-row"><div class="sr-left"><div class="sr-icon">🔒</div><div class="sr-label">Biometric lock</div></div><div class="mini-toggle off"></div></div>
+            <div class="settings-row"><div class="sr-left"><div class="sr-icon">☁️</div><div class="sr-label">Sync preferences</div></div><div class="mini-chevron">›</div></div>
+            <div class="bottom-nav" style="margin-top:auto">
+              <div class="nav-item"><div class="nav-icon">🏠</div><div class="nav-label">Home</div></div>
+              <div class="nav-item"><div class="nav-icon">📊</div><div class="nav-label">Stats</div></div>
+              <div class="nav-item"><div class="nav-icon">🎯</div><div class="nav-label">Goals</div></div>
+              <div class="nav-item"><div class="nav-icon">⚙️</div><div class="nav-active-dot"></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="phone-label">Settings</div>
+      </div>
+    </div>
+
+    <div class="full-width-card">
+      <div style="font-weight:700;font-size:14px;margin-bottom:14px">Android Navigation Decisions</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px">
+        <div><div style="font-weight:700;font-size:12px;margin-bottom:5px">Bottom Navigation</div><div style="font-size:11px;color:var(--muted);line-height:1.6">NavigationBar with 4 destinations. Persistent state per tab. No stack reset on re-select — Android convention respected.</div></div>
+        <div><div style="font-weight:700;font-size:12px;margin-bottom:5px">Back Stack</div><div style="font-size:11px;color:var(--muted);line-height:1.6">NavController manages all back stack. Predictive Back API for Android 13+ with animated transitions. No manual stack manipulation.</div></div>
+        <div><div style="font-weight:700;font-size:12px;margin-bottom:5px">Deep Links</div><div style="font-size:11px;color:var(--muted);line-height:1.6">FCM notification taps route via deep links. NavDeepLinkBuilder constructs correct back stack so user always lands in the right context.</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TIMELINE TAB -->
+<div id="tab-timeline" class="tab-section">
+  <div class="section-wrap">
+    <div class="section-label">Delivery</div>
+    <div class="section-heading">8–10 Week Execution Plan</div>
+    <div class="timeline">
+      <div style="font-family:'Playfair Display',serif;font-size:17px;font-weight:600;margin-bottom:20px">Phased Delivery</div>
+      <div class="tl-items">
+        <div class="tl-item">
+          <div class="tl-week">Week 1–2</div>
+          <div class="tl-node-col"><div class="tl-node node-green">🗺️</div><div class="tl-line line-green"></div></div>
+          <div class="tl-content">
+            <div class="tl-phase green-txt">Discovery & Blueprint</div>
+            <div class="tl-head">iOS behaviour mapping + project scaffold</div>
+            <div class="tl-chips"><span class="tl-chip">Flow audit of iOS app</span><span class="tl-chip">Feature → Android map</span><span class="tl-chip">Project structure + CI</span><span class="tl-chip">Hilt DI scaffold</span><span class="tl-chip">Navigation graph</span></div>
+          </div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-week">Week 3–4</div>
+          <div class="tl-node-col"><div class="tl-node node-blue">🔐</div><div class="tl-line line-blue"></div></div>
+          <div class="tl-content">
+            <div class="tl-phase blue-txt">Auth + Onboarding</div>
+            <div class="tl-head">Authentication, permissions, onboarding flow</div>
+            <div class="tl-chips"><span class="tl-chip">JWT auth + Keystore</span><span class="tl-chip">Onboarding screens</span><span class="tl-chip">UsageStats permission</span><span class="tl-chip">FCM setup</span><span class="tl-chip">Biometric auth</span></div>
+          </div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-week">Week 5–7</div>
+          <div class="tl-node-col"><div class="tl-node node-amber">⚙️</div><div class="tl-line line-amber"></div></div>
+          <div class="tl-content">
+            <div class="tl-phase amber-txt">Core Features</div>
+            <div class="tl-head">Habit tracking, stats, notifications, background services</div>
+            <div class="tl-chips"><span class="tl-chip">Home dashboard</span><span class="tl-chip">Stats + charting</span><span class="tl-chip">UsageStats tracker</span><span class="tl-chip">ForegroundService</span><span class="tl-chip">WorkManager jobs</span><span class="tl-chip">Push channels</span><span class="tl-chip">Settings screen</span></div>
+          </div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-week">Week 8–10</div>
+          <div class="tl-node-col"><div class="tl-node node-red">🏪</div><div class="tl-line" style="background:transparent"></div></div>
+          <div class="tl-content">
+            <div class="tl-phase red-txt">Polish + Testing + Store</div>
+            <div class="tl-head">QA, performance, Play Store submission</div>
+            <div class="tl-chips"><span class="tl-chip">Unit + UI tests</span><span class="tl-chip">Profiler pass</span><span class="tl-chip">Accessibility audit</span><span class="tl-chip">Store listing assets</span><span class="tl-chip">Internal testing track</span><span class="tl-chip">Crash monitoring</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="full-width-card">
+      <div style="font-weight:700;font-size:14px;margin-bottom:14px">Weekly Communication Cadence</div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:18px;font-size:12px;color:var(--muted);line-height:1.7">
+        <div><strong style="color:var(--text);display:block;margin-bottom:3px">Monday</strong>Weekly plan shared. Feature focus and blockers flagged upfront, not mid-week.</div>
+        <div><strong style="color:var(--text);display:block;margin-bottom:3px">Wednesday</strong>Build shared via Firebase App Distribution for real device testing. Async Loom walkthrough if preferred.</div>
+        <div><strong style="color:var(--text);display:block;margin-bottom:3px">Friday</strong>Progress summary + next sprint scoped. No surprises, no ghosting.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CHECKLIST TAB -->
+<div id="tab-checklist" class="tab-section">
+  <div class="section-wrap">
+    <div class="section-label">Quality Gates</div>
+    <div class="section-heading">Play Store Readiness Checklist</div>
+    <div class="checklist">
+      <div class="check-card">
+        <div class="check-card-title">🏗 Architecture</div>
+        <div class="check-item"><div class="check-box">✓</div><div class="check-text">Clean MVVM with separated UI, Domain, Data layers</div></div>
+        <div class="check-item"><div class="check-box">✓</div><div class="check-text">Hilt dependency injection throughout</div></div>
+        <div class="check-item"><div class="check-box">✓</div><div class="check-text">Kotlin Coroutines + Flow for async operations</div></div>
+        <div class="check-item"><div class="check-box">✓</div><div class="check-text">Room for local persistence with migrations</div></div>
+        <div class="check-item"><div class="check-box">✓</div><div class="check-text">Repository pattern isolating data sources</div></div>
+      </div>
+      <div class="check-card">
+        <div class="check-card-title">🔒 Security & Permissions</div>
+        <div class="check-item"><div class="check-box">✓</div><div class="check-text">Secrets in EncryptedSharedPreferences + Keystore</div></div>
+        <div class="check-item"><div class="check-box">✓</div><div class="check-text">No sensitive data in logcat / crash logs</div></div>
+        <div class="check-item"><div class="check-box">✓</div><div class="check-text">Runtime permissions with clear rationale UI</div></div>
+        <div class="check-item"><div class="check-box">✓</div><div class="check-text">UsageStats + Accessibility declared and justified</div></div>
+        <div class="check-item"><div class="check-box">✓</div><div class="check-text">Certificate pinning for API calls</div></div>
+      </div>
+      <div class="check-card">
+        <div class="check-card-title">⚡ Performance</div>
+        <div class="check-item"><div class="check-box">✓</div><div class="check-text">Baseline Profiles for startup optimisation</div></div>
+        <div class="check-item"><div class="check-box">✓</div><div class="check-text">Background work via WorkManager (Doze-safe)</div></div>
+        <div class="check-item"><div class="check-box">✓</div><div class="check-text">R8 / ProGuard enabled for release builds</div></div>
+        <div class="check-item"><div class="check-box">✓</div><div class="check-text">Memory profiler pass — no lifecycle leaks</div></div>
+        <div class="check-item"><div class="check-box">✓</div><div class="check-text">Cold start target under 2 seconds</div></div>
+      </div>
+      <div class="check-card">
+        <div class="check-card-title">🏪 Play Store</div>
+        <div class="check-item"><div class="check-box">✓</div><div class="check-text">Target SDK 35 (Android 15)</div></div>
+        <div class="check-item"><div class="check-box">✓</div><div class="check-text">Data safety form completed accurately</div></div>
+        <div class="check-item"><div class="check-box">✓</div><div class="check-text">Sensitive permissions justified in Declaration form</div></div>
+        <div class="check-item"><div class="check-box">✓</div><div class="check-text">AAB (App Bundle) upload — not APK</div></div>
+        <div class="check-item"><div class="check-box">✓</div><div class="check-text">Internal → Closed → Open testing tracks</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PROPOSAL TAB -->
+<div id="tab-proposal" class="tab-section">
+  <div class="section-wrap">
+    <div class="section-label">Upwork Proposal</div>
+    <div class="section-heading">Cover Letter — Ready to Send</div>
+    <div class="proposal-box">
+      <div class="proposal-text">
+        <p>You do not need a quick port from Swift to Kotlin. You need a properly architected native Android product that mirrors Kip's iOS experience while feeling 100 percent Android. That is exactly what I build.</p>
+        <p>My approach starts with <strong>behaviour mapping, not screen cloning.</strong> I reverse-engineer the iOS product from a user-flow perspective — state transitions, permission handling, notification timing, onboarding logic, edge cases — and translate that into a structured Android feature blueprint before writing a single line of code.</p>
+        <p>The architecture: <strong>Kotlin with Jetpack Compose, MVVM, Hilt for dependency injection, and clean layer separation</strong> between UI, domain, and data. Your ScreenTime equivalent on Android means UsageStatsManager plus AccessibilityService — I have experience navigating those permission flows and the Play Store requirements around them specifically.</p>
+        <p>Push notifications via FCM with proper channel categorisation, encrypted credential storage via Android Keystore, WorkManager for Doze-safe background work, and Baseline Profiles for fast cold start. Nothing bolted on — all architectural decisions made from day one.</p>
+        <p>I can commit <strong>25–30 hours per week.</strong> A high-quality Android build from a live iOS product typically takes <strong>8–10 weeks</strong> depending on API maturity and feature depth. Weekly builds shared via Firebase App Distribution. Monday planning, Friday summary — no surprises.</p>
+        <p>I have attached an architecture blueprint and interactive prototype built to demonstrate this approach. If you are building Kip for the long term and want an Android version that feels <strong>intentional rather than duplicated,</strong> I am ready to take ownership of it properly.</p>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+      <div class="full-width-card" style="margin-bottom:0">
+        <div style="font-weight:700;font-size:14px;margin-bottom:12px">Screening answers — quick ref</div>
+        <div style="font-size:12px;color:var(--muted);line-height:1.9">
+          <strong style="color:var(--text)">Kotlin Android examples:</strong> [Your Play Store links here]<br>
+          <strong style="color:var(--text)">Live Play Store apps:</strong> [Confirm yes + link]<br>
+          <strong style="color:var(--text)">Availability:</strong> 25–30 hrs/wk, can start within 3 days<br>
+          <strong style="color:var(--text)">Timeline:</strong> 8–10 weeks to Play Store internal track<br>
+          <strong style="color:var(--text)">iOS → Android approach:</strong> Behaviour-first mapping, then native Android architecture
+        </div>
+      </div>
+      <div class="full-width-card" style="margin-bottom:0;background:var(--soft);border-color:rgba(45,90,61,.2)">
+        <div style="font-weight:700;font-size:14px;margin-bottom:12px;color:var(--accent)">Why this proposal wins</div>
+        <div style="font-size:12px;color:var(--accent);line-height:1.9">
+          ✓ Interactive demo shows depth, not talk<br>
+          ✓ Architecture blueprint = client confidence<br>
+          ✓ UsageStats / wellbeing API knowledge is specific to Kip<br>
+          ✓ Play Store readiness checklist = professional<br>
+          ✓ Tone matches "product-led founder" preference<br>
+          ✓ Long-term partner framing matches brief
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="footer">Kip Android Blueprint · Built as a proposal demo · Architecture by your developer candidate</div>
+
+<script>
+function showTab(name, btn) {
+  document.querySelectorAll('.tab-section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  btn.classList.add('active');
+  window.scrollTo({ top: 64, behavior: 'smooth' });
+}
+</script>
+</body>
+</html>
